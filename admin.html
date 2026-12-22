@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Movie Star – admin</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Open+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#e9b841;--cream:#fdf3dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#111;color:var(--cream);font:15px/1.5 "Open Sans",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:#000;border-bottom:3px solid var(--gold);padding:12px 16px;
+  display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){header{grid-template-columns:1fr;position:static}}
+h1{margin:0 0 6px;font:400 30px/1 Anton,sans-serif;color:var(--gold)}
+.pv{position:relative;aspect-ratio:16/9;background:#222;border-radius:8px;overflow:hidden}
+.pv iframe,.pv #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.now{font-weight:800}
+button,.btn{font:700 14px "Open Sans",sans-serif;border:0;border-radius:999px;padding:9px 16px;min-height:40px;
+  background:var(--gold);color:#111;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.ghost{background:#2b2b2b;color:var(--cream)}
+button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+main{padding:12px 16px 40px;max-width:1240px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:#aaa;font-weight:700;padding:6px}
+td{padding:6px;border-top:1px solid #2b2b2b;vertical-align:middle}
+tr.cur td{background:#2a2410}
+tr.bad td:first-child{box-shadow:inset 4px 0 #ff5b4f}
+input{font:16px "Open Sans",sans-serif;padding:7px 9px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#fff;width:100%}
+input.s{width:5.5em}
+.t{font-weight:700}.y{color:#aaa;font-size:13px}
+.st{font-size:13px}
+.ok{color:#5ee6b5}.err{color:#ff8a80}
+textarea{width:100%;min-height:140px;font:13px/1.4 Consolas,monospace;background:#1c1c1c;color:#ddd;border:1px solid #444;border-radius:8px;padding:8px}
+p.note{color:#bbb;max-width:70ch}
+@media(max-width:600px){thead{display:none}tr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid #2b2b2b}
+  td{border:0;padding:2px}td.c-yt{grid-column:1/-1}td.c-s,td.c-b{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="pv"><div id="yt"></div></div>
+  </div>
+  <div>
+    <h1>Movie Star – klipp</h1>
+    <div class="now" id="now">Välj ett kort och tryck Testa.</div>
+    <div class="bar">
+      <button id="setStart">Sätt start här</button>
+      <button class="ghost" id="test30">Spela 30 s från start</button>
+      <button class="ghost" id="stop">Stoppa</button>
+    </div>
+    <div class="bar">
+      <button id="copy">Kopiera klipp.json</button>
+      <a class="btn" id="dl" download="klipp.json" href="#">Ladda ner klipp.json</a>
+      <button class="ghost" id="reset">Ångra mina ändringar</button>
+    </div>
+    <p class="note" style="margin:8px 0 0;font-size:13px">Ändringar sparas i den här webbläsaren. När du är klar: ladda ner <b>klipp.json</b> och ersätt filen i GitHub-repot (eller skicka den till den som sköter sidan). Förhandsvisningen här visar YouTubes vanliga kontroller; spelarsidan döljer titel och logga.</p>
+  </div>
+</header>
+
+<main>
+  <table>
+    <thead><tr><th>Kort</th><th>Film</th><th>YouTube-länk eller id</th><th>Start (s)</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <h2 style="font:400 22px Anton,sans-serif;color:var(--gold);margin:28px 0 8px">klipp.json</h2>
+  <textarea id="out" readonly></textarea>
+</main>
+
+<script>
+{
+  const FILMER = [{"nr": "01", "titel": "Pulp Fiction", "ar": 1994, "v": "6Pkq_eBHXJ4", "s": 2}, {"nr": "02", "titel": "Casablanca", "ar": 1942, "v": "buRR_o85qhQ", "s": 2}, {"nr": "03", "titel": "Jaws", "ar": 1975, "v": "qCzncv0ISaE", "s": 0}, {"nr": "04", "titel": "Thunderball", "ar": 1965, "v": "SMChQJPhzfg", "s": 2}, {"nr": "05", "titel": "A Clockwork Orange", "ar": 1971, "v": "G63UNtPt9p0", "s": 0}, {"nr": "06", "titel": "Alien", "ar": 1979, "v": "CRXyWtv-huc", "s": 2}, {"nr": "07", "titel": "Ace Ventura: Pet Detective", "ar": 1994, "v": "OOd-bgqTCUU", "s": 0}, {"nr": "08", "titel": "Rush Hour", "ar": 1998, "v": "0Rl9Cxc7uZA", "s": 2}, {"nr": "09", "titel": "Nightcrawler", "ar": 2014, "v": "tgPREZkG4rI", "s": 0}, {"nr": "10", "titel": "Pan's Labyrinth", "ar": 2006, "v": "ioe5bgRq30Q", "s": 0}, {"nr": "11", "titel": "The Pianist", "ar": 2002, "v": "KS0SxW19XaM", "s": 0}, {"nr": "12", "titel": "The Wolf of Wall Street", "ar": 2013, "v": "wM6exo00T5I", "s": 0}, {"nr": "13", "titel": "Birdman", "ar": 2014, "v": "y-fQ-xd1whA", "s": 0}, {"nr": "14", "titel": "The Fellowship of the Ring", "ar": 2001, "v": "Cvr5Nf8eUpg", "s": 0}, {"nr": "15", "titel": "Mary Poppins", "ar": 1964, "v": "2Yq9Ebipbb8", "s": 0}, {"nr": "16", "titel": "Planet of the Apes", "ar": 1968, "v": "DruCG3LJiiU", "s": 2}, {"nr": "17", "titel": "Sanjuro", "ar": 1962, "v": "wAxgA1y3kaM", "s": 0}, {"nr": "18", "titel": "Moby Dick", "ar": 1956, "v": "NMPW4R727QQ", "s": 0}, {"nr": "19", "titel": "Alice in Wonderland", "ar": 1951, "v": "_gpt2Zb5V5A", "s": 0}, {"nr": "20", "titel": "Monty Python's Life of Brian", "ar": 1979, "v": "4HB7zqP9QNo", "s": 0}, {"nr": "21", "titel": "Emil i Lönneberga", "ar": 1971, "v": "AixsotP1qfQ", "s": 300}, {"nr": "22", "titel": "Star Wars: A New Hope", "ar": 1977, "v": "IK_iw5Yps2M", "s": 2}, {"nr": "23", "titel": "The Exorcist", "ar": 1973, "v": "8QjrBjdb2T8", "s": 0}, {"nr": "24", "titel": "Taxi Driver", "ar": 1976, "v": "-QWL-FwX4t4", "s": 0}, {"nr": "25", "titel": "Halloween", "ar": 1978, "v": "k2BWofSEas8", "s": 0}, {"nr": "26", "titel": "Apocalypse Now", "ar": 1979, "v": "Jts9suWIDlU", "s": 0}, {"nr": "27", "titel": "V for Vendetta", "ar": 2005, "v": "0IyuK069I-w", "s": 2}, {"nr": "28", "titel": "Seven", "ar": 1995, "v": "1giVzxyoclE", "s": 0}, {"nr": "29", "titel": "In Time", "ar": 2011, "v": "LR-XfoaPk6U", "s": 0}, {"nr": "30", "titel": "Slumdog Millionaire", "ar": 2008, "v": "mV912uiRM_A", "s": 0}, {"nr": "31", "titel": "The Green Mile", "ar": 1999, "v": "waxUFd7Hi6s", "s": 0}, {"nr": "32", "titel": "The Matrix", "ar": 1999, "v": "zE7PKRjrid4", "s": 0}, {"nr": "33", "titel": "The Seventh Seal", "ar": 1957, "v": "32nGMFBd7Ao", "s": 0}, {"nr": "34", "titel": "Star Trek: The Motion Picture", "ar": 1979, "v": "gxAaVqdz_Vk", "s": 0}, {"nr": "35", "titel": "12 Angry Men", "ar": 1957, "v": "TUzp2XUhskY", "s": 0}, {"nr": "36", "titel": "Peter Pan", "ar": 1953, "v": "QgaFXJC7CJg", "s": 0}, {"nr": "37", "titel": "Wild Strawberries", "ar": 1957, "v": "3JE62QsI8gc", "s": 0}, {"nr": "38", "titel": "Django Unchained", "ar": 2012, "v": "5e7A-kEQxDU", "s": 0}, {"nr": "39", "titel": "The Imitation Game", "ar": 2014, "v": "WOAtsjqwxuA", "s": 0}, {"nr": "40", "titel": "Shutter Island", "ar": 2010, "v": "KihpUEKi4TA", "s": 2}, {"nr": "41", "titel": "Annihilation", "ar": 2018, "v": "Mg0bvyIEHcs", "s": 2}, {"nr": "42", "titel": "The Thing", "ar": 1982, "v": "M2o2FRwn_hg", "s": 3}, {"nr": "43", "titel": "Moonlight", "ar": 2016, "v": "h7ORxqGmYUY", "s": 2}, {"nr": "44", "titel": "White Chicks", "ar": 2004, "v": "-RNG_tTXXcg", "s": 0}, {"nr": "45", "titel": "Harry Potter and the Prisoner of Azkaban", "ar": 2004, "v": "FsHWmOPa-44", "s": 0}, {"nr": "46", "titel": "The Patriot", "ar": 2000, "v": "4YdP5YLuJDc", "s": 2}, {"nr": "47", "titel": "Singin' in the Rain", "ar": 1952, "v": "swloMVFALXw", "s": 0}, {"nr": "48", "titel": "Catch Me If You Can", "ar": 2002, "v": "R8VswzDwS0c", "s": 2}, {"nr": "49", "titel": "The Departed", "ar": 2006, "v": "qVwoeNk9554", "s": 2}, {"nr": "50", "titel": "Casino Royale", "ar": 2006, "v": "iZxNbAwY_rk", "s": 2}, {"nr": "51", "titel": "Shrek", "ar": 2001, "v": "em9lziI07M4", "s": 2}, {"nr": "52", "titel": "Dune", "ar": 1984, "v": "rR9QUBKXbpI", "s": 0}];
+  const LS = 'moviestar.admin.v1';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let edits = {};
+  try { edits = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(LS, JSON.stringify(edits)); } catch (e) {} };
+  const val = f => ({ v: (edits[f.nr] || {}).v ?? f.v ?? '', s: +((edits[f.nr] || {}).s ?? f.s ?? 0) || 0 });
+
+  const parseId = t => {
+    t = (t || '').trim();
+    const m = t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
+    if (m) return m[1];
+    return /^[\w-]{11}$/.test(t) ? t : '';
+  };
+  const parseT = t => { const m = String(t).match(/[?&]t=(\d+)/); return m ? +m[1] : null; };
+
+  function json() {
+    const o = {};
+    FILMER.forEach(f => { const x = val(f); if (x.v) o[f.nr] = { v: x.v, s: x.s }; });
+    return JSON.stringify(o, null, 1);
+  }
+  function refreshOut() {
+    const j = json();
+    $('out').value = j;
+    $('dl').href = URL.createObjectURL(new Blob([j], { type: 'application/json' }));
+  }
+
+  $('rows').innerHTML = FILMER.map(f => {
+    const x = val(f);
+    return `<tr id="r${f.nr}" data-nr="${f.nr}">
+      <td class="t">${esc(f.nr)}</td>
+      <td><span class="t">${esc(f.titel)}</span> <span class="y">${esc(f.ar)}</span><div class="st" id="st${f.nr}"></div></td>
+      <td class="c-yt"><input id="v${f.nr}" value="${esc(x.v)}" aria-label="YouTube för kort ${esc(f.nr)}"></td>
+      <td class="c-s"><input class="s" id="s${f.nr}" type="number" min="0" value="${x.s}" aria-label="Start i sekunder för kort ${esc(f.nr)}"></td>
+      <td class="c-b"><button class="ghost" data-test="${f.nr}">Testa</button></td></tr>`;
+  }).join('');
+
+  const byNr = nr => FILMER.find(f => f.nr === nr);
+  $('rows').addEventListener('change', e => {
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const nr = tr.dataset.nr;
+    const raw = $('v' + nr).value;
+    const id = parseId(raw), t = parseT(raw);
+    if (raw && !id) { $('st' + nr).innerHTML = '<span class="err">Känner inte igen länken</span>'; return; }
+    if (id) $('v' + nr).value = id;
+    if (t !== null && e.target.id === 'v' + nr) $('s' + nr).value = t;
+    edits[nr] = { v: id, s: +$('s' + nr).value || 0 };
+    save(); refreshOut();
+    $('st' + nr).innerHTML = '<span class="ok">Ändrad</span>';
+  });
+
+  let player, cur = null, stopAt = null;
+  function load(nr) {
+    cur = nr;
+    document.querySelectorAll('tr.cur').forEach(r => r.classList.remove('cur'));
+    $('r' + nr).classList.add('cur');
+    const x = val(byNr(nr));
+    $('now').textContent = `Kort ${nr}: ${byNr(nr).titel}`;
+    if (!x.v) { $('now').textContent += ' – inget klipp'; return; }
+    stopAt = x.s + 30;
+    if (player && player.loadVideoById) player.loadVideoById({ videoId: x.v, startSeconds: x.s });
+    else {
+      window.onYouTubeIframeAPIReady = () => {
+        player = new YT.Player('yt', { videoId: x.v, playerVars: { start: x.s, autoplay: 1, playsinline: 1, rel: 0 },
+          events: { onError: e => { const r = $('r' + cur); r.classList.add('bad');
+                      $('st' + cur).innerHTML = '<span class="err">Går inte att spela (fel ' + e.data + ')</span>'; },
+                    onStateChange: e => { if (e.data === 1) { $('r' + cur).classList.remove('bad'); } } } });
+      };
+      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
+    }
+  }
+  $('rows').addEventListener('click', e => { const b = e.target.closest('[data-test]'); if (b) load(b.dataset.test); });
+
+  setInterval(() => {
+    if (!player || !player.getCurrentTime || cur === null) return;
+    const t = player.getCurrentTime();
+    if (stopAt !== null && t >= stopAt && player.getPlayerState() === 1) { player.pauseVideo(); stopAt = null; }
+  }, 250);
+
+  $('setStart').onclick = () => {
+    if (!player || cur === null) return;
+    const t = Math.floor(player.getCurrentTime());
+    $('s' + cur).value = t;
+    $('s' + cur).dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  $('test30').onclick = () => { if (!player || cur === null) return; const s = val(byNr(cur)).s; stopAt = s + 30; player.seekTo(s, true); player.playVideo(); };
+  $('stop').onclick = () => { try { player.pauseVideo(); } catch (e) {} };
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(json()); $('copy').textContent = 'Kopierad!'; }
+    catch (e) { $('out').select(); $('copy').textContent = 'Markerad – tryck Ctrl+C'; }
+    setTimeout(() => $('copy').textContent = 'Kopiera klipp.json', 2000);
+  };
+  $('reset').onclick = () => { if (Object.keys(edits).length && window.confirm('Ta bort dina ändringar i den här webbläsaren?')) { edits = {}; save(); location.reload(); } };
+
+  refreshOut();
+}
+</script>
+</body>
+</html>

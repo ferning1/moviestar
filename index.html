@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Movie Star</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Open+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#e9b841;--cream:#fdf3dc;--film:#000;--hole1:#c4c4c4;--hole2:#8a8a8a;--paper:#f7f6f3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--film);color:var(--cream);font:16px/1.5 "Open Sans",system-ui,sans-serif;
+  display:grid;grid-template-rows:auto 1fr auto;min-height:100dvh;overflow-x:clip;
+  background-image:linear-gradient(90deg,#5a5a5a 0,#1b1b1b 22%,#000 30%)}
+.holes{display:flex;justify-content:space-between;gap:4%;padding:14px 3.5%}
+.holes i{flex:1;max-width:84px;aspect-ratio:.58;max-height:64px;border-radius:5px;
+  background:linear-gradient(90deg,var(--hole1),var(--hole2))}
+main{display:grid;align-content:center;justify-items:center;gap:18px;padding:4px 7% 8px}
+.frame{width:min(100%,560px);background:var(--paper);color:#111;border-radius:28px;
+  padding:22px 18px 24px;display:grid;justify-items:center;gap:14px;text-align:center;
+  transition:background .35s}
+.frame.dark{background:#0b0b0b;color:var(--cream)}
+h1{margin:0;font:400 clamp(40px,13vw,64px)/.92 Anton,Impact,sans-serif;letter-spacing:.01em;
+  color:var(--cream);text-transform:uppercase;transform:rotate(-6deg);
+  text-shadow:0 0 6px var(--gold),0 0 18px rgba(233,184,65,.75),0 0 40px rgba(233,184,65,.45)}
+.logo{padding:6px 0 0}
+.star{width:min(64vw,250px);background:none;border:0;padding:0;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;border-radius:50%}
+.star svg{width:100%;display:block;transition:transform .15s}
+.star:active svg{transform:scale(.95)}
+.star:focus-visible{outline:4px solid var(--gold);outline-offset:6px}
+.star[disabled]{cursor:wait;opacity:.55}
+.btn{font:800 18px/1 "Open Sans",sans-serif;border:0;border-radius:999px;padding:15px 28px;min-height:50px;
+  background:#111;color:var(--cream);cursor:pointer}
+.frame.dark .btn{background:var(--gold);color:#111}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.lead{margin:0;font-weight:800;font-size:20px;line-height:1.25}
+.small{margin:0;font-size:14px;opacity:.75}
+.screen{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#000}
+.screen #yt,.screen iframe{position:absolute;left:0;width:100%;height:200%;top:-50%;border:0;pointer-events:none}
+.cover{position:absolute;inset:0;background:#000;display:grid;place-items:center;color:var(--gold);
+  font:400 22px Anton,sans-serif;letter-spacing:.04em;transition:opacity .4s}
+.cover.off{opacity:0;pointer-events:none}
+.ring{width:92px;height:92px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:400 34px Anton,sans-serif;color:var(--cream)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+input{font:700 20px "Open Sans",sans-serif;width:6.5em;text-align:center;padding:10px;border-radius:12px;border:2px solid #111;min-height:50px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<main>
+  <div class="logo"><h1>Movie<br>Star</h1></div>
+
+  <section class="frame" id="frame" aria-live="polite">
+    <!-- Klart att spela -->
+    <div id="vIdle" hidden>
+      <button class="star" id="play" disabled aria-label="Spela klipp">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <polygon fill="#000" stroke="#000" stroke-width="4" stroke-linejoin="round"
+            points="50,4 61.2,35.6 95,36.2 68.1,56.9 78.2,90 50,70 21.8,90 31.9,56.9 5,36.2 38.8,35.6"/>
+          <polygon fill="#e9b841" stroke="#e9b841" stroke-width="5" stroke-linejoin="round"
+            transform="translate(50 54) scale(.62) translate(-50 -54)"
+            points="50,4 61.2,35.6 95,36.2 68.1,56.9 78.2,90 50,70 21.8,90 31.9,56.9 5,36.2 38.8,35.6"/>
+          <path fill="#e9b841" transform="translate(78 24) scale(.8)" d="M0-11C1-3 3-1 11 0 3 1 1 3 0 11-1 3-3 1-11 0-3-1-1-3 0-11Z"/>
+          <path fill="#e9b841" transform="translate(16 70) scale(.7)" d="M0-11C1-3 3-1 11 0 3 1 1 3 0 11-1 3-3 1-11 0-3-1-1-3 0-11Z"/>
+        </svg>
+      </button>
+      <p class="lead" id="idleTxt">Laddar klippet …</p>
+      <p class="small">Tryck på stjärnan. Klippet är 30 sekunder.</p>
+    </div>
+
+    <!-- Spelar / klart -->
+    <div id="vPlay" hidden style="width:100%;display:grid;gap:14px;justify-items:center">
+      <div class="screen"><div id="yt"></div><div class="cover" id="cover">Tystnad, tagning …</div></div>
+      <div class="ring" id="ring" aria-label="Sekunder kvar">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#2a2a2a" stroke-width="9"/>
+          <circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="#e9b841" stroke-width="9" stroke-linecap="round"
+            stroke-dasharray="276.5" stroke-dashoffset="0"/></svg>
+        <b id="secs">30</b>
+      </div>
+      <p class="lead" id="doneTxt" hidden>Vilken film? Vänd kortet för svaret!</p>
+      <div class="row"><button class="btn" id="again" hidden>Spela igen</button></div>
+    </div>
+
+    <!-- Inget kort / fel -->
+    <div id="vMsg" hidden>
+      <p class="lead" id="msgTitle"></p>
+      <p class="small" id="msgText" style="margin:8px 0 14px"></p>
+      <form id="pick">
+        <input id="num" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="Kort nr" aria-label="Kortnummer">
+        <button class="btn">Öppna</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<div class="holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<script>
+{
+  const LEN = 30;                       // sekunder per klipp
+  const $ = id => document.getElementById(id);
+  const views = ['vIdle','vPlay','vMsg'];
+  const show = v => { views.forEach(x => $(x).hidden = x !== v); $('frame').classList.toggle('dark', v === 'vPlay'); };
+  const msg = (t, s) => { $('msgTitle').textContent = t; $('msgText').textContent = s; show('vMsg'); };
+
+  const raw = new URLSearchParams(location.search).get('k') || location.hash.slice(1);
+  const key = raw && /^\d{1,3}$/.test(raw) ? String(+raw).padStart(2, '0') : null;
+
+  $('pick').addEventListener('submit', e => {
+    e.preventDefault();
+    const n = $('num').value.trim();
+    if (/^\d{1,3}$/.test(n)) location.search = '?k=' + String(+n).padStart(2, '0');
+  });
+
+  let clip, player, ready = false, started = false, timer = null;
+
+  const arc = $('arc'), FULL = 276.5;
+  const setRing = left => {
+    $('secs').textContent = Math.max(0, Math.ceil(left));
+    arc.style.strokeDashoffset = FULL * (1 - Math.max(0, left) / LEN);
+  };
+
+  function finish() {
+    clearInterval(timer); timer = null;
+    $('cover').textContent = 'Slut';
+    $('cover').classList.remove('off');
+    try { player.pauseVideo(); } catch (e) {}
+    setRing(0);
+    $('doneTxt').hidden = false;
+    $('again').hidden = false;
+  }
+
+  function tick() {
+    let t = 0;
+    try { t = player.getCurrentTime() - clip.s; } catch (e) {}
+    if (t < 0) t = 0;
+    setRing(LEN - t);
+    if (t >= LEN) finish();
+  }
+
+  function begin() {
+    $('vPlay').style.position = ''; $('vPlay').style.left = '';   // spelaren låg dold utanför skärmen
+    show('vPlay');
+    $('doneTxt').hidden = true; $('again').hidden = true;
+    $('cover').textContent = 'Tystnad, tagning …';
+    $('cover').classList.remove('off');
+    setRing(LEN);
+    try {
+      if (started) player.seekTo(clip.s, true);   // första gången startar spelaren själv på rätt sekund
+      player.playVideo();
+    } catch (e) {}
+    started = true;
+    clearTimeout(watch);
+    watch = setTimeout(() => {                    // startade inte? låt spelaren trycka på rutan
+      if (!timer && $('again').hidden) $('cover').textContent = 'Startar inte? Tryck här';
+    }, 6000);
+  }
+  let watch = null;
+  $('cover').addEventListener('click', () => { if ($('again').hidden) try { player.playVideo(); } catch (e) {} });
+
+  function onState(e) {
+    const S = YT.PlayerState;
+    if (e.data === S.PLAYING && !timer && $('again').hidden) {
+      clearTimeout(watch);
+      // Vänta en stund innan täcket lyfts, så att YouTubes titelinfo hinner försvinna.
+      setTimeout(() => { if (timer) $('cover').classList.add('off'); }, 700);
+      timer = setInterval(tick, 200);
+    } else if (e.data === S.PLAYING && timer) {
+      $('cover').classList.add('off');
+    } else if (e.data === S.PAUSED && timer) {    // t.ex. om mobilen låstes mitt i klippet
+      $('cover').textContent = 'Pausad – tryck för att fortsätta';
+      $('cover').classList.remove('off');
+    } else if (e.data === S.ENDED && timer) finish();
+  }
+
+  function onError(e) {
+    clearInterval(timer); timer = null;
+    const why = { 2: 'Klippets inställningar är fel.', 5: 'Mobilen kan inte spela klippet.', 100: 'Klippet finns inte längre på YouTube.',
+                  101: 'Klippet får inte spelas utanför YouTube.', 150: 'Klippet får inte spelas utanför YouTube.' }[e.data] || 'Okänt fel.';
+    msg('Klippet går inte att spela', why + ' Byt klipp för kort ' + key + ' på adminsidan.');
+  }
+
+  $('play').addEventListener('click', () => { if (ready) begin(); });
+  $('again').addEventListener('click', begin);
+
+  async function boot() {
+    if (!key) return msg('Skanna en QR-kod', 'Skanna QR-koden på ett filmkort, eller skriv kortets nummer här.');
+    let data;
+    try { data = await (await fetch('klipp.json', { cache: 'no-store' })).json(); }
+    catch (e) { return msg('Kunde inte ladda klippen', 'Kontrollera internetanslutningen och ladda om sidan.'); }
+    clip = data[key];
+    if (!clip || !clip.v) return msg('Kort ' + key + ' saknar klipp', 'Det här kortet har inget klipp ännu. Prova ett annat nummer.');
+    clip.s = +clip.s || 0;
+    show('vIdle');
+
+    // Spelaren skapas direkt (dold bakom täcket), så att ett tryck på stjärnan kan starta ljudet direkt även på iPhone.
+    $('vPlay').hidden = false; $('vPlay').style.position = 'absolute'; $('vPlay').style.left = '-9999px';
+    window.onYouTubeIframeAPIReady = () => {
+      player = new YT.Player('yt', {
+        videoId: clip.v,
+        playerVars: { start: clip.s, controls: 0, rel: 0, playsinline: 1, disablekb: 1, iv_load_policy: 3, fs: 0, modestbranding: 1, cc_load_policy: 0 },
+        events: {
+          onReady: () => { ready = true; $('play').disabled = false; $('idleTxt').textContent = 'Klart! Tryck för att spela'; },
+          onStateChange: onState,
+          onError
+        }
+      });
+    };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
+    s.onerror = () => msg('YouTube går inte att nå', 'Kontrollera internetanslutningen och ladda om sidan.');
+  }
+
+  boot();
+}
+</script>
+</body>
+</html>
