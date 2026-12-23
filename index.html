@@ -51,6 +51,11 @@ h1{margin:0;font:400 clamp(40px,13vw,64px)/.92 Anton,Impact,sans-serif;letter-sp
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 input{font:700 20px "Open Sans",sans-serif;width:6.5em;text-align:center;padding:10px;border-radius:12px;border:2px solid #111;min-height:50px}
+.btn.ghost,.frame.dark .btn.ghost{background:none;color:var(--gold);border:2px solid var(--gold);padding:13px 26px}
+.quiz{width:100%;text-align:left;border-top:2px solid #2a2a2a;padding-top:16px;display:grid;gap:12px;justify-items:start}
+.quiz .q{margin:0;font-weight:800;font-size:19px;line-height:1.35}
+.quiz .a{margin:0;font-size:17px;line-height:1.45;color:var(--gold);font-weight:700}
+.quiz .note{margin:0;font-size:14px;opacity:.7}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -90,6 +95,13 @@ input{font:700 20px "Open Sans",sans-serif;width:6.5em;text-align:center;padding
       </div>
       <p class="lead" id="doneTxt" hidden>Vilken film? Vänd kortet för svaret!</p>
       <div class="row"><button class="btn" id="again" hidden>Spela igen</button></div>
+      <div class="row"><button class="btn ghost" id="quizBtn" hidden>Triviafråga</button></div>
+      <div class="quiz" id="quiz" hidden>
+        <p class="note">Vänd kortet först – frågan avslöjar filmen.</p>
+        <p class="q" id="quizQ"></p>
+        <button class="btn ghost" id="quizShow">Visa svar</button>
+        <p class="a" id="quizA" hidden></p>
+      </div>
     </div>
 
     <!-- Inget kort / fel -->
@@ -139,6 +151,7 @@ input{font:700 20px "Open Sans",sans-serif;width:6.5em;text-align:center;padding
     setRing(0);
     $('doneTxt').hidden = false;
     $('again').hidden = false;
+    $('quizBtn').hidden = !trivia;
   }
 
   function tick() {
@@ -152,7 +165,7 @@ input{font:700 20px "Open Sans",sans-serif;width:6.5em;text-align:center;padding
   function begin() {
     $('vPlay').style.position = ''; $('vPlay').style.left = '';   // spelaren låg dold utanför skärmen
     show('vPlay');
-    $('doneTxt').hidden = true; $('again').hidden = true;
+    $('doneTxt').hidden = true; $('again').hidden = true; $('quizBtn').hidden = true; $('quiz').hidden = true;
     $('cover').textContent = 'Tystnad, tagning …';
     $('cover').classList.remove('off');
     setRing(LEN);
@@ -194,6 +207,18 @@ input{font:700 20px "Open Sans",sans-serif;width:6.5em;text-align:center;padding
   $('play').addEventListener('click', () => { if (ready) begin(); });
   $('again').addEventListener('click', begin);
 
+  // Triviafråga – ligger base64-kodad i trivia.json så att svaret inte syns i källkoden
+  let trivia = null;
+  const decode = b => new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)));
+  $('quizBtn').addEventListener('click', () => {
+    const [q, a] = JSON.parse(decode(trivia));
+    $('quizQ').textContent = q; $('quizA').textContent = a;
+    $('quizA').hidden = true; $('quizShow').hidden = false;
+    $('quizBtn').hidden = true; $('quiz').hidden = false;
+    $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('quizShow').addEventListener('click', () => { $('quizA').hidden = false; $('quizShow').hidden = true; });
+
   async function boot() {
     if (!key) return msg('Skanna en QR-kod', 'Skanna QR-koden på ett filmkort, eller skriv kortets nummer här.');
     let data;
@@ -202,6 +227,7 @@ input{font:700 20px "Open Sans",sans-serif;width:6.5em;text-align:center;padding
     clip = data[key];
     if (!clip || !clip.v) return msg('Kort ' + key + ' saknar klipp', 'Det här kortet har inget klipp ännu. Prova ett annat nummer.');
     clip.s = +clip.s || 0;
+    fetch('trivia.json', { cache: 'no-store' }).then(r => r.json()).then(t => { trivia = t[key] || null; }).catch(() => {});
     show('vIdle');
 
     // Spelaren skapas direkt (dold bakom täcket), så att ett tryck på stjärnan kan starta ljudet direkt även på iPhone.
